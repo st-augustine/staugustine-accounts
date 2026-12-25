@@ -1,4 +1,4 @@
-/* SA Financial Reports V1.5 — Bulk mapping, Monthly salary TDS, Automatic Ledger (draft), Payroll tax calculation and resilient loading. Read-only legacy Accounts and Payroll data. */
+/* SA Financial Reports V1.7 — Bulk mapping, Monthly salary TDS, Automatic Ledger (draft), Payroll tax calculation and resilient loading. Read-only legacy Accounts and Payroll data. */
 (() => {
 'use strict';
 const DEMO=!!window.SA_FINANCE_DEMO;
@@ -158,10 +158,13 @@ function validAllocation(x,amount,group){
  if(x.some(a=>!Number.isFinite(Number(a.amount))||C(a.amount)<=0)||S(x,a=>C(a.amount))!==amount)return null;
  return x.map(a=>({account_code:a.account_code,amount:C(a.amount)}));
 }
+function followsHeading(rule,x){
+ return rule?.source_signature===x.signature&&Array.isArray(rule.allocation)&&rule.allocation.length===1&&rule.allocation[0]?.follow_group===true;
+}
 function sourceAllocation(s,maps){
  const tx=maps.find(r=>r.source_kind===s.kind&&r.scope==='transaction'&&r.source_key===s.key);
  const group=maps.find(r=>r.source_kind===s.kind&&r.scope==='group'&&r.source_key===s.group);
- if(tx){const a=tx.source_signature===s.signature?validAllocation(tx.allocation,s.amount,false):null;return {alloc:a,scope:a?'Split / override':tx.source_signature!==s.signature?'Changed — review':'Unclassified override'};}
+ if(tx&&!followsHeading(tx,s)){const a=tx.source_signature===s.signature?validAllocation(tx.allocation,s.amount,false):null;return {alloc:a,scope:a?'Split / override':tx.source_signature!==s.signature?'Changed — review':'Unclassified override'};}
  const a=validAllocation(group?.allocation,s.amount,true);
  return {alloc:a,scope:a?'Group mapping':'Unclassified'};
 }
@@ -279,7 +282,7 @@ function payrollView(){
  return '<p class="sf-note">Set ON/OFF effective from a selected Nepali month. Saving does not change salary, tax deduction or Payroll data. Earlier months are unchanged unless you explicitly select and save an earlier month. PAN is required for ON.</p><div class="sf-actions"><label>Effective period (BS) <input id="sf-payMonth" value="'+E(payMonth)+'" placeholder="2083-04"></label><button id="sf-rule-load">View month</button><button id="sf-rule-default">Suggest ON with valid PAN / OFF otherwise</button><button class="sf-primary" id="sf-rule-save">Save classification</button></div><div class="sf-scroll"><table><thead><tr><th>Staff</th><th>Current PAN</th><th>Recorded tax</th><th>e-TDS</th></tr></thead><tbody>'+rows+'</tbody></table></div><h3>Salary tax reports · '+E(from)+' to '+E(to)+'</h3><div class="sf-actions">'+Object.entries(taxGroups).map(([id,label])=>'<button data-sf-group="'+id+'" class="'+(selectedReport===id?'sf-primary':'')+'" aria-pressed="'+(selectedReport===id)+'">'+label+'</button>').join('')+'<button id="sf-tax-print">Print '+taxGroups[selectedReport]+'</button><button id="sf-tax-export">Excel / CSV · '+taxGroups[selectedReport]+'</button></div>'+taxPrintStyle+taxSheet()+' <p class="sf-note">Unclassified salary tax in range: '+E(M(pending))+' — review before filing. This report is by salary period. Verify the actual payment month for statutory e-TDS filing. This is a working report, not an IRD submission.</p><h3>TDS reconciliation</h3>'+reconHTML+'<h3>Record tax deposit / voucher</h3><form id="sf-deposit" class="sf-fields"><label>Salary period <input name="period" required value="'+E(payMonth)+'"></label><label>Group <select name="group"><option value="on">e-TDS ON</option><option value="off">e-TDS OFF</option></select></label><label>Deposit date BS <input name="date" required value="'+E(now())+'"></label><label>Amount <input name="amount" type="number" min=".01" step=".01" required></label><label>Revenue voucher no. <input name="voucher" required></label><label>Note <input name="note"></label><button class="sf-primary">Record verified deposit</button></form><p class="sf-note">A voucher record is a tax reconciliation reference only; it does not create an expense or bank transaction.</p>'+fmtTable(['Period','Group','Deposit date','Voucher','Amount'],model.deposits.map(x=>[x.salary_period,x.tax_group.toUpperCase(),x.deposit_date,x.voucher_no,M(x.amount)]));
 }
 function ledgerWarning(l){
- const messages=['DRAFT — Opening cash and bank balances as at '+OPENING+' are imported from Accounts. Opening equity is provisional; enter verified non-cash opening assets, liabilities and other adjustments only. Payroll and tax deposit records are not automatically posted; reconcile them with expenses to avoid duplication.'];
+ const messages=[];
  if(model.autoError)messages.push('Account Mapping unavailable: '+model.autoError+'. Unmapped collections and payments stay in clearing accounts.');
  if(model.sqlError)messages.push('Supplementary journals unavailable; statements may be incomplete.');
  if(l.auto.unclassified.length)messages.push(l.auto.unclassified.length+' transactions awaiting classification; collections '+M(S(l.auto.unclassified.filter(x=>x.kind!=='expense'),x=>x.amount))+', payments '+M(S(l.auto.unclassified.filter(x=>x.kind==='expense'),x=>x.amount))+'. These amounts are excluded from income and expenses.');
@@ -287,7 +290,7 @@ function ledgerWarning(l){
  if(l.cashDiff||l.bankDiff)messages.push('Cash / bank do not match existing Accounts balances. Review before use.');
  if(l.manual.length)messages.push(l.manual.length+' manual adjustments included. Check that none repeat automatic entries.');
  if(from<OPENING)messages.push('Records before the confirmed opening date are not covered.');
- return '<div class="sf-note">'+messages.map(x=>'<p>'+E(x)+'</p>').join('')+'</div>';
+ return !messages.length?'':'<div class="sf-note">'+messages.map(x=>'<p>'+E(x)+'</p>').join('')+'</div>';
 }
 function ledgerView(){
  const l=ledger(),options=AC.map(([id,name])=>'<option value="'+id+'">'+E(id+' — '+name)+'</option>').join('');
@@ -298,14 +301,14 @@ function mapOptions(value){
  return '<option value="">Unclassified</option>'+MAP_AC.map(([id,name])=>'<option value="'+E(id)+'" '+(value===id?'selected':'')+'>'+E(id+' — '+name)+'</option>').join('');
 }
 function bulkReceipts(sources){
- const list=sources.map((x,i)=>({x,i})).filter(({x})=>x.kind!=='expense').map(({x,i})=>{
+ const list=sources.map((x,i)=>({x,i})).map(({x,i})=>{
  const rule=model.maps.find(a=>a.scope==='transaction'&&a.source_kind===x.kind&&a.source_key===x.key);
- const locked=rule&&(!Array.isArray(rule.allocation)||rule.allocation.length||rule.source_signature!==x.signature);
+ const locked=rule&&(!Array.isArray(rule.allocation)||rule.allocation.length>1||rule.source_signature!==x.signature);
  const result=sourceAllocation(x,model.maps);
- return '<tr data-head="'+E(JSON.stringify([x.kind,x.group]))+'"><td><input class="sf-one" type="checkbox" value="'+i+'" aria-label="Mark '+E(x.ref)+'" '+(locked?'disabled':'')+'></td><td>'+E(x.date)+'</td><td>'+E(x.ref)+'</td><td>'+E(x.head)+'</td><td>'+E(M(x.amount))+'</td><td>'+E(result.alloc?.map(a=>a.account_code).join(' + ')||result.scope)+(locked?' · protected':'')+'</td></tr>';
+ return '<tr data-head="'+E(JSON.stringify([x.kind,x.group]))+'"><td><input class="sf-one" type="checkbox" value="'+i+'" aria-label="Mark '+E(x.ref)+'" '+(locked?'disabled':'')+'></td><td>'+E(x.date)+'</td><td>'+E(x.ref)+'</td><td>'+E(x.head)+'</td><td>'+E(M(x.amount))+'</td><td>'+E(result.alloc?.map(a=>a.account_code).join(' + ')||result.scope)+(locked?' · review in Split below':rule&&!followsHeading(rule,x)?' · individual':' · heading')+'</td></tr>';
  }).join('');
- const keys=new Map(sources.filter(x=>x.kind!=='expense').map(x=>[JSON.stringify([x.kind,x.group]),x.head]));
- return '<details class="sf-bulk"><summary>Mark individual receipts</summary><p>Select only receipts that belong entirely to one account. Saved overrides take priority over heading rules. Protected splits and changed receipts require individual review below.</p><div class="sf-actions"><label>Heading<select id="sf-one-head"><option value="">All receipts</option>'+[...keys].map(([k,v])=>'<option value="'+E(k)+'">'+E(v)+'</option>').join('')+'</select></label><label>Account<select id="sf-one-code">'+mapOptions('').replace('Unclassified','Choose account')+'</select></label><button id="sf-one-save" class="sf-primary">Save marked receipts</button><strong id="sf-one-count"></strong></div><div class="sf-scroll" style="max-height:360px"><table><thead><tr><th><input id="sf-one-all" type="checkbox" aria-label="Mark all visible receipts"> All</th><th>Date</th><th>Reference</th><th>Heading</th><th>Amount</th><th>Current</th></tr></thead><tbody>'+list+'</tbody></table></div></details>';
+ const keys=new Map(sources.map(x=>[JSON.stringify([x.kind,x.group]),x.head]));
+ return '<details class="sf-bulk"><summary>Mark individual receipts / expenses</summary><p>Tick a row to assign one account or choose Follow heading. Open Split below for a multi-account or changed transaction.</p><div class="sf-actions"><label>Heading<select id="sf-one-head"><option value="">All transactions</option>'+[...keys].map(([k,v])=>'<option value="'+E(k)+'">'+E(v)+'</option>').join('')+'</select></label><label>Account<select id="sf-one-code">'+mapOptions('').replace('Unclassified','Choose account').replace('</option>','</option><option value="follow">Follow heading</option>')+'</select></label><button id="sf-one-save" class="sf-primary">Save marked transactions</button><strong id="sf-one-count"></strong></div><div class="sf-scroll" style="max-height:360px"><table><thead><tr><th><input id="sf-one-all" type="checkbox" aria-label="Mark all visible transactions"> All</th><th>Date</th><th>Reference</th><th>Heading</th><th>Amount</th><th>Current</th></tr></thead><tbody>'+list+'</tbody></table></div></details>';
 }
 function mappingView(){
  const sources=model.sources.filter(x=>x.date>=OPENING&&x.date<=to);
@@ -313,13 +316,14 @@ function mappingView(){
  for(const x of sources){const k=JSON.stringify([x.kind,x.group]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
  const rows=[...groups].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,items])=>{
   const x=items[0],old=model.maps.find(r=>r.source_kind===x.kind&&r.scope==='group'&&r.source_key===x.group),value=old?.allocation?.[0]?.account_code||'';
-  return '<tr><td><input class="sf-tick" type="checkbox" aria-label="Mark '+E(x.head)+'"></td><td>'+E(x.kind)+'</td><td>'+E(x.head)+'</td><td>'+E(items.length)+'</td><td>'+E(M(S(items,r=>r.amount)))+'</td><td>'+E(items.filter(r=>!sourceAllocation(r,model.maps).alloc).length)+'</td><td><select class="sf-map-group" data-kind="'+E(x.kind)+'" data-key="'+E(x.group)+'" data-old="'+E(value)+'">'+mapOptions(value)+'</select></td></tr>';
+  const individual=items.filter(t=>model.maps.some(m=>m.scope==='transaction'&&m.source_kind===t.kind&&m.source_key===t.key&&!followsHeading(m,t))).length;
+  return '<tr><td><input class="sf-tick"  type="checkbox" aria-label="Mark '+E(x.head)+'"></td><td>'+E(x.kind)+'</td><td>'+E(x.head)+(individual?'<br><small>'+individual+' individual override(s)</small>':'')+'</td><td>'+E(items.length)+'</td><td>'+E(M(S(items,r=>r.amount)))+'</td><td>'+E(items.filter(r=>!sourceAllocation(r,model.maps).alloc).length)+'</td><td><select class="sf-map-group" data-kind="'+E(x.kind)+'" data-key="'+E(x.group)+'" data-old="'+E(value)+'">'+mapOptions(value)+'</select></td></tr>';
  }).join('');
  let x=sources.find(x=>JSON.stringify([x.kind,x.key])===selectedTx);
  const existing=x?model.maps.find(r=>r.scope==='transaction'&&r.source_kind===x.kind&&r.source_key===x.key):null;
- const a=existing&&existing.source_signature===x?.signature?existing.allocation||[]:[];
+ const a=existing&&!followsHeading(existing,x)&&existing.source_signature===x?.signature?existing.allocation||[]:[];
  const rows2=Array.from({length:Math.max(4,a.length)},(_,i)=>'<div class="sf-fields"><label>Account '+(i+1)+'<select class="sf-split-account">'+mapOptions(a[i]?.account_code||'')+'</select></label><label>Amount <input class="sf-split-amount" type="number" min=".01" step=".01" value="'+E(a[i]?.amount??'')+'"></label></div>').join('');
- return '<p class="sf-note">Confirm the correct account once for each heading. The same mapping applies to matching active records from '+OPENING+' onward, including future entries. If a heading contains different items, use a transaction split instead. Fee receipts that collect prior dues or advances must be reviewed; not all collections are income. Mapping changes draft reports, never the original receipts.</p>'+(model.autoError?'<p class="sf-warning">Mapping unavailable. Install the separate Automatic Ledger SQL and refresh. '+E(model.autoError)+'</p>':'')+'<h3>Account mapping by heading</h3><div class="sf-actions"><label>Show headings<select id="sf-kind"><option value="">All sources</option><option value="fee">Fees</option><option value="income">Other receipts</option><option value="expense">Expenses</option></select></label><label>Account for marked headings<select id="sf-target">'+mapOptions('').replace('Unclassified','Choose account')+'</select></label><button id="sf-fill">Apply to marked</button><button id="sf-undo">Reset changes</button><strong id="sf-mark-count" role="status"></strong></div><div class="sf-scroll"><table><thead><tr><th><input type="checkbox" id="sf-all" aria-label="Mark all visible headings"> All</th><th>Source</th><th>Heading</th><th>Records</th><th>Amount</th><th>Unclassified</th><th>Account</th></tr></thead><tbody>'+rows+'</tbody></table></div><button id="sf-map-save" class="sf-primary" '+(model.autoError?'disabled':'')+'>Save changed mappings</button>'+bulkReceipts(sources)+'<h3>Split or override one transaction</h3><label>Choose receipt or expense<select id="sf-tx"><option value="">Select a transaction</option>'+sources.slice().sort((a,b)=>b.date.localeCompare(a.date)||a.ref.localeCompare(b.ref)).map(x=>{const k=JSON.stringify([x.kind,x.key]);return '<option value="'+E(k)+'" '+(selectedTx===k?'selected':'')+'>'+E(x.date+' · '+x.ref+' · '+x.head+' · '+M(x.amount)+' · '+sourceAllocation(x,model.maps).scope)+'</option>'}).join('')+'</select></label>'+(x?'<p><strong>'+E(x.ref+' — '+x.head+' — '+M(x.amount))+'</strong> · '+E(x.detail||'')+'</p><p class="sf-note">Enter one or more allocations that equal the original total exactly. Override takes priority over heading mapping. Clearing this override marks the transaction unclassified; use the full amount and group account to classify it again.</p>'+rows2+'<div class="sf-actions"><button id="sf-split-save" class="sf-primary" '+(model.autoError?'disabled':'')+'>Save allocation</button><button id="sf-split-clear" '+(model.autoError?'disabled':'')+'>Mark unclassified</button><button id="sf-split-group" '+(model.autoError?'disabled':'')+'>Use current group account</button></div>':'');
+ return '<p class="sf-note">Confirm the correct account once for each heading. The same mapping applies to matching active records from '+OPENING+' onward, including future entries. If a heading contains different items, use a transaction split instead. Fee receipts that collect prior dues or advances must be reviewed; not all collections are income. Mapping changes draft reports, never the original receipts.</p>'+(model.autoError?'<p class="sf-warning">Mapping unavailable. Install the separate Automatic Ledger SQL and refresh. '+E(model.autoError)+'</p>':'')+'<h3>Account mapping by heading</h3><p>Tick a row, choose an account and save. Individual overrides are listed below.</p><div class="sf-actions"><label>Show headings<select id="sf-kind"><option value="">All sources</option><option value="fee">Fees</option><option value="income">Other receipts</option><option value="expense">Expenses</option></select></label><label>Account for marked headings<select id="sf-target">'+mapOptions('').replace('Unclassified','Choose account')+'</select></label><button id="sf-quick-save" class="sf-primary">Save marked headings</button><button id="sf-fill">Preview changes</button><button id="sf-undo">Reset changes</button><strong id="sf-mark-count" role="status"></strong></div><div class="sf-scroll"><table><thead><tr><th><input type="checkbox" id="sf-all" aria-label="Mark all visible headings"> All</th><th>Source</th><th>Heading</th><th>Records</th><th>Amount</th><th>Unclassified</th><th>Account</th></tr></thead><tbody>'+rows+'</tbody></table></div><button id="sf-map-save" class="sf-primary" '+(model.autoError?'disabled':'')+'>Save changed mappings</button>'+bulkReceipts(sources)+'<h3>Split or override one transaction</h3><label>Choose receipt or expense<select id="sf-tx"><option value="">Select a transaction</option>'+sources.slice().sort((a,b)=>b.date.localeCompare(a.date)||a.ref.localeCompare(b.ref)).map(x=>{const k=JSON.stringify([x.kind,x.key]);return '<option value="'+E(k)+'" '+(selectedTx===k?'selected':'')+'>'+E(x.date+' · '+x.ref+' · '+x.head+' · '+M(x.amount)+' · '+sourceAllocation(x,model.maps).scope)+'</option>'}).join('')+'</select></label>'+(x?'<p><strong>'+E(x.ref+' — '+x.head+' — '+M(x.amount))+'</strong> · '+E(x.detail||'')+'</p><p class="sf-note">Enter one or more allocations that equal the original total exactly. Override takes priority over heading mapping. Clearing this override marks the transaction unclassified; choose Follow heading to restore the heading rule.</p>'+rows2+'<div class="sf-actions"><button id="sf-split-save" class="sf-primary" '+(model.autoError?'disabled':'')+'>Save allocation</button><button id="sf-split-clear" '+(model.autoError?'disabled':'')+'>Mark unclassified</button><button id="sf-split-group" '+(model.autoError?'disabled':'')+'>Follow heading</button></div>':'');
 }
 function formal(){
  const l=ledger(),a=l.accounts.filter(x=>x.debit||x.credit);
@@ -331,11 +335,121 @@ function formal(){
  return '<p class="sf-note">Estimate only. Use accountant/auditor-verified expected annual taxable income and the applicable entity tax rate. Ledger period profit is not automatically annual taxable income.</p>'+warning+'<div class="sf-grid">'+card('Ledger period profit',l.rows.length?l.income-l.expense:null)+'</div><div class="sf-fields"><label>Expected annual taxable income <input id="sf-est-income" type="number" min="0" step=".01"></label><label>Applicable tax rate (%) <input id="sf-est-rate" type="number" min="0" max="100" step=".01"></label><label>Credits / instalments already paid <input id="sf-est-credit" type="number" min="0" step=".01" value="0"></label><button id="sf-est-calc" class="sf-primary">Calculate estimate</button></div><div id="sf-est-result"></div>';
 }
 const tabs=[['overview','Financial summary'],['payroll','Payroll / e-TDS'],['ledger','Automatic Ledger'],['mapping','Account Mapping'],['trial','Trial Balance'],['profit','Profit & Loss'],['balance','Balance Sheet'],['tax','Estimated Income Tax']];
+function reportPaper(){
+ if(tab==='payroll')return;
+ const host=$f('sf-body'),view=$f('sf-view');
+ host.querySelector('#sf-paper')?.remove();
+ const paper=document.createElement('article');
+ paper.id='sf-paper';
+ const wide=tab==='ledger'||tab==='mapping';
+ const title=tabs.find(t=>t[0]===tab)[1];
+ const through=['ledger','balance','trial','mapping'].includes(tab);
+ const dates=through?'Through '+to:from+' to '+to;
+ const l=ledger(),flags=[];
+ if(model.sqlError)flags.push('Journal data unavailable');
+ if(model.autoError)flags.push('Mapping unavailable');
+ if(model.payError&&tab==='overview')flags.push('Payroll unavailable');
+ if(tab!=='overview'){
+  if(l.auto.unclassified.length)flags.push('Unclassified: '+l.auto.unclassified.length+' · '+M(S(l.auto.unclassified,x=>x.amount)));
+  if(l.auto.issues.length)flags.push(l.auto.issues.length+' source issues');
+  if(l.cashDiff||l.bankDiff)flags.push('Cash / bank difference');
+  if(from<OPENING)flags.push('Opening from '+OPENING);
+ }
+ const style=`<style>#sf-paper{display:none}
+ @media print{
+ @page{size:A4 ${wide?'landscape':'portrait'};margin:13mm 13mm 14mm;@bottom-right{content:counter(page) " / " counter(pages);font:9pt Arial;color:#526579}}
+ html,body,body.sf-printing #sf-root,#sf-root .sf-shell,#sf-root #sf-body{background:white!important;margin:0!important;padding:0!important;height:auto!important;max-height:none!important;width:100%!important;max-width:none!important;overflow:visible!important;position:static!important}
+ #sf-root .sf-head,#sf-root #sf-body>:not(#sf-paper),#sf-root #sf-msg{display:none!important}
+ #sf-root #sf-paper{display:block!important;color:#142e45;font:10.5pt/1.34 Arial,"Noto Sans Devanagari",sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #sf-paper .mast{border-top:1.45mm solid #113959;padding:4mm 0 3mm;border-bottom:.4mm solid #7991a4}
+ #sf-paper .school{font-size:17pt;font-weight:700;letter-spacing:-.3pt}
+ #sf-paper .name{font-size:14pt;color:#106862;font-weight:700;margin:1mm 0 2.5mm}
+ #sf-paper .line{display:flex;justify-content:space-between;gap:3mm;color:#425a71;font-size:9.5pt}
+ #sf-root #sf-paper h3{font-size:11pt;margin:4mm 0 1mm;color:#0b615b;break-after:avoid}
+ #sf-root #sf-paper table{width:100%;border-collapse:collapse;min-width:0;font-size:inherit;margin:3mm 0 4mm}
+ #sf-root #sf-paper thead{display:table-header-group}
+ #sf-root #sf-paper tr{break-inside:avoid}
+ #sf-root #sf-paper th,#sf-root #sf-paper td{border:0;border-bottom:.22mm solid #c8d5df;padding:2.15mm 2.6mm;line-height:1.28;vertical-align:top;overflow-wrap:anywhere;color:#162f46;text-align:left}
+ #sf-root #sf-paper th{color:white;background:#173e60;font-size:9pt;font-weight:bold}
+ #sf-root #sf-paper tbody tr:nth-child(even) td{background:#f3f7fa}
+ #sf-root #sf-paper .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #sf-root #sf-paper .sub td{background:#e1edf4;font-weight:bold;border-top:.3mm solid #8399aa}
+ #sf-root #sf-paper .net td{background:#d9eeeb;color:#094e4c;font-weight:bold;border-top:.5mm solid #146e68;border-bottom:.5mm solid #146e68}
+ #sf-root #sf-paper .compact td,#sf-root #sf-paper .compact th{font-size:9pt;padding:1.3mm 1.6mm}
+ #sf-root #sf-paper .entries{table-layout:fixed}
+ #sf-root #sf-paper .entries th:nth-child(1){width:10%}
+ #sf-root #sf-paper .entries th:nth-child(2){width:13%}
+ #sf-root #sf-paper .entries th:nth-child(3){width:12%}
+ #sf-root #sf-paper .entries th:nth-child(6){width:14%}
+ #sf-root #sf-paper .entries th:nth-child(7){width:23%}
+ #sf-paper .sign{display:flex;justify-content:space-between;gap:9mm;padding-top:13mm;break-inside:avoid;font-size:9pt;color:#354e64}
+ #sf-paper .sign span{border-top:.25mm solid #61788c;width:29%;text-align:center;padding-top:2mm}
+ #sf-paper .review{font-size:9pt;color:#844112;margin:2mm 0}
+ #sf-paper .label{font-size:9pt;color:#53687c;margin:2mm 0}
+ }</style>`;
+ const note={overview:'Cash collections and recorded expenses',ledger:'Opening equity provisional · Before manual adjustments for cash and bank reconciliation',mapping:'Saved heading rules · Individual overrides take precedence',trial:'Opening equity provisional',balance:'Opening equity provisional',profit:'Classified income and expenses',tax:'Estimated amounts'}[tab];
+ paper.innerHTML=style+'<div class="mast"><div class="school">St. Augustine Academic Foundation</div><div class="name">'+E(title)+(DEMO?' · SAMPLE':'')+'</div><div class="line"><span>'+E(dates)+' BS</span><span>FY '+E(FY(through?to:from))+' &nbsp; / &nbsp; NPR</span></div></div><div class="label">'+E(note)+'</div>'+(flags.length?'<div class="review">'+E(flags.join(' · '))+'</div>':'');
+ function heading(text){const el=document.createElement('h3');el.textContent=text;paper.append(el)}
+ function table(headers,rows,nums,kind=''){
+  const temp=document.createElement('div');temp.innerHTML=fmtTable(headers,rows);
+  const t=temp.querySelector('table');t.className=kind+(rows.length>20?' compact':'');
+  for(const row of t.rows){
+   for(const i of nums)row.cells[i]?.classList.add('num');
+   const key=row.cells[0]?.textContent||row.cells[1]?.textContent||'';
+   if(/^(Total|Annual estimated tax|Liabilities \+ equity)/.test(key))row.classList.add('sub');
+   if(/^(Net profit|Cash-basis surplus|Accounting equation difference|Estimated remaining|Difference$|Total$)/.test(key))row.classList.add('net');
+  }
+  paper.append(t);
+ }
+ function copy(t,nums,kind='',extra=[]){
+  if(!t)return;
+  const vals=r=>Array.from(r.cells,c=>c.textContent);
+  table(vals(t.rows[0]),[...Array.from(t.tBodies[0].rows,vals),...extra],nums,kind);
+ }
+ const tables=Array.from(view.querySelectorAll('table'));
+ if(tab==='overview'){
+  heading('Financial summary');
+  table(['Particulars','Amount'],Array.from(view.querySelectorAll('.sf-card'),c=>[c.querySelector('span').textContent,c.querySelector('strong').textContent]),[1]);
+  heading('Collections and expenditure');copy(tables[0],[1]);
+ }else if(tab==='ledger'){
+  tables.forEach((t,i)=>{
+   const last=i===tables.length-1;
+   heading(last?'Postings through '+to:i===0?'Cash and bank reconciliation':i===1?'Opening balances · '+OPENING:'Source issues');
+   copy(t,last?[5]:i===0?[1,2,3]:i===1?[1]:[],last?'entries compact':'');
+  });
+ }else if(tab==='mapping'){
+  const rows=Array.from(view.querySelectorAll('.sf-map-group'),el=>{
+   const cells=el.closest('tr').cells,code=el.dataset.old;
+   return [...Array.from(cells).slice(1,6).map(c=>c.textContent),A[code]?code+' — '+A[code].name:'Unclassified'];
+  });
+  table(['Source','Heading','Records','Amount','Pending','Saved account'],rows,[2,3,4],'compact');
+ }else if(tab==='tax'){
+  if($f('sf-est-result').querySelector('table')){
+   table(['Calculation inputs','Value'],[['Expected annual taxable income',M($f('sf-est-income').value)],['Tax rate',$f('sf-est-rate').value+'%'],['Credits / instalments paid',M($f('sf-est-credit').value)]],[1]);
+   copy($f('sf-est-result').querySelector('table'),[1]);
+  }else heading('Calculate the estimate before printing.');
+ }else if(tab==='trial'){
+  const difference=view.querySelector(':scope > p:last-child')?.textContent;
+  copy(tables[0],[2,3],'',difference?[['','Difference','',difference.replace(/^Difference: /,'')]]:[]);
+ }else copy(tables[0],[1]);
+ if(!paper.querySelector('table')&&tab!=='tax')heading('No records in this period.');
+ paper.insertAdjacentHTML('beforeend','<div class="sign"><span>Prepared by</span><span>Checked by</span><span>Approved by</span></div>');
+ host.append(paper);
+}
+
 function content(){
  if(!root||!opened||!allowed())return;
  const view=tab==='overview'?overview():tab==='payroll'?payrollView():tab==='ledger'?ledgerView():tab==='mapping'?mappingView():formal();
  root.querySelector('#sf-body').innerHTML='<div class="sf-top"><label>From BS <input id="sf-from" value="'+E(from)+'"></label><label>To BS <input id="sf-to" value="'+E(to)+'"></label><button id="sf-apply" class="sf-primary">Apply</button><button id="sf-refresh">Refresh data</button><button id="sf-print">Print / PDF</button><button id="sf-csv">Export Excel / CSV</button></div><p class="sf-period">Fiscal year '+E(FY(from))+' · '+E(from)+' — '+E(to)+' BS'+(DEMO?' · SAMPLE DATA':'')+'</p>'+ (model.sqlError?'<p class="sf-warning">Financial extension tables unavailable. Install SQL after reviewing local demo. New writes locked. '+E(model.sqlError)+'</p>':'')+(model.payError?'<p class="sf-warning">'+E(model.payError)+'</p>':'')+'<nav class="sf-tabs">'+tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(id===tab?'active':'')+'">'+E(label)+'</button>').join('')+'</nav><div id="sf-view">'+view+'</div>';
  bind();
+ if(tab!=='payroll'){
+  reportPaper();
+  if(tab==='tax'){
+   const calc=$f('sf-est-calc'),run=calc.onclick;
+   calc.onclick=()=>{run();reportPaper()};
+   for(const el of root.querySelectorAll('#sf-view input'))el.oninput=()=>{$f('sf-est-result').innerHTML='';reportPaper()};
+  }
+ }
 }
 async function save(table,rows){
  if(busy)return;
@@ -367,7 +481,7 @@ function bind(){
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;content()});
  $f('sf-apply').onclick=()=>{const f=$f('sf-from').value.trim(),t=$f('sf-to').value.trim();if(!date(f)||!date(t)||f>t||t>now()){flash('Use valid BS dates, from ≤ to ≤ today.');return;}from=f;to=t;content()};
  $f('sf-refresh').onclick=action(async()=>{if(loading||busy)return;flash('Refreshing…');if(await load()){content();flash('Data refreshed.');}});
- $f('sf-print').onclick=()=>{if(!dataReady)return flash('Refresh verified data before printing.');window.print();};
+ $f('sf-print').onclick=()=>{if(!dataReady)return flash('Refresh verified data before printing.');if(tab==='tax'&&!$f('sf-est-result').querySelector('table'))return flash('Calculate the estimate before printing.');window.print();};
  $f('sf-csv').onclick=()=>{if(!dataReady)return flash('Refresh verified data before exporting.');if(tab==='payroll')return $f('sf-tax-export').click();if(tab==='ledger')return $f('sf-ledger-export').click();if(tab==='mapping')return flash('Use Ledger or the statement tabs to export reports.');const rows=[...root.querySelectorAll('#sf-view table tr')].map(r=>[...r.querySelectorAll('th,td')].map(x=>x.textContent));if(rows.length)csv('Financial_'+tab+'_'+from+'_'+to,rows[0],['trial','profit','balance'].includes(tab)?[...rows.slice(1),[],['DRAFT — verify opening balances, classification, accruals and manual adjustments before use'],...root.querySelectorAll('#sf-view .sf-note p')].map(x=>Array.isArray(x)?x:[x.textContent]):rows.slice(1));else flash('No table to export.')};
  if(tab==='payroll'){
   $f('sf-rule-load').onclick=()=>{const x=$f('sf-payMonth').value.trim();if(!period(x))return flash('Use YYYY-MM.');payMonth=x;content()};
@@ -402,7 +516,10 @@ function bind(){
     $f(countId).textContent=n+' marked'+(head?' · '+groups.filter(g=>g.value!==g.dataset.old).length+' changed':'');
    }
    all.onchange=()=>{visible().forEach(b=>b.checked=all.checked);update()};
-   boxes.forEach(b=>b.onchange=update);
+   boxes.forEach(b=>{
+    b.onchange=update;
+    b.closest('tr').onclick=e=>{if(!b.disabled&&!e.target.closest('input,select,button,label,option,a'))b.click()};
+   });
    filter.onchange=()=>{for(const b of boxes){const tr=b.closest('tr');tr.hidden=!!filter.value&&filter.value!==(head?tr.querySelector('select').dataset.kind:tr.dataset.head);b.checked=false}update()};
    update();return {marked,update,clear(){boxes.forEach(b=>b.checked=false);update()}};
   }
@@ -412,20 +529,36 @@ function bind(){
    const value=$f('sf-target').value,marked=heads.marked();
    if(!marked.length||!mapAllowed(value))return alert('Mark headings and choose an account first.');
    for(const b of marked)b.closest('tr').querySelector('select').value=value;
-   heads.clear();$f('sf-target').value='';flash('Review changes, then click Save changed mappings.');
+   heads.update();flash('Preview only. Save changed mappings to confirm.');
   };
-  $f('sf-undo').onclick=()=>{groups.forEach(g=>g.value=g.dataset.old);heads.clear()};
+  $f('sf-undo').onclick=()=>{groups.forEach(g=>g.value=g.dataset.old);$f('sf-target').value='';heads.clear()};
   $f('sf-one-save').onclick=action(async()=>{
    if(dirty()||heads.marked().length)return alert('Save or reset heading changes first.');
    const code=$f('sf-one-code').value,sources=model.sources.filter(x=>x.date>=OPENING&&x.date<=to),picked=receipts.marked().map(b=>sources[Number(b.value)]);
-   if(!mapAllowed(code)||!picked.length)return alert('Mark receipts and choose an account first.');
-   if(!confirm('Assign '+picked.length+' receipts totalling '+M(S(picked,x=>x.amount))+' to '+code+' — '+A[code].name+'? These individual rules override future heading changes.'))return;
+   if((!mapAllowed(code)&&code!=='follow')||!picked.length)return alert('Mark transactions and choose an account first.');
+   if(code==='follow'){
+    const pending=picked.filter(x=>!sourceAllocation(x,model.maps.filter(m=>m.scope==='group')).alloc);
+    if(pending.length)return alert('Save the heading account first for: '+pending.map(x=>x.head).join(', '));
+    const affected=picked.filter(x=>model.maps.some(m=>m.scope==='transaction'&&m.source_kind===x.kind&&m.source_key===x.key&&!followsHeading(m,x)));
+    if(!affected.length)return alert('These transactions already follow the heading.');
+    if(!confirm('Replace '+affected.length+' individual rules with the saved heading rules? Future heading changes will apply.'))return;
+    return save('sa_fin_auto_map_v1',affected.map(x=>record(x.kind,'transaction',x.key,[{follow_group:true}],x.signature)));
+   }
+   if(!confirm('Assign '+picked.length+' transactions totalling '+M(S(picked,x=>x.amount))+' to '+code+' — '+A[code].name+'? These individual rules override future heading changes.'))return;
    await save('sa_fin_auto_map_v1',picked.map(x=>record(x.kind,'transaction',x.key,[{account_code:code,amount:x.amount}],x.signature)));
   });
+  $f('sf-quick-save').onclick=()=>{
+   if(!heads.marked().length||!mapAllowed($f('sf-target').value))return alert('Tick headings and choose the account above.');
+   $f('sf-map-save').click();
+  };
   $f('sf-map-save').onclick=action(async()=>{
+   const target=$f('sf-target').value,marked=heads.marked();
+   if(marked.length&&mapAllowed(target))for(const b of marked)b.closest('tr').querySelector('select').value=target;
+   if(marked.length&&!target&&marked.some(b=>{const g=b.closest('tr').querySelector('select');return g.value===g.dataset.old}))return alert('Choose an account for the marked headings first.');
+   heads.update();
    const rows=[...root.querySelectorAll('.sf-map-group')].filter(x=>x.value!==x.dataset.old).map(x=>record(x.dataset.kind,'group',x.dataset.key,x.value?[{account_code:x.value}]:[]));
-   if(heads.marked().length)return alert('Click Apply to marked or unmark headings first.');
-   if(receipts.marked().length)return alert('Unmark individual receipts first.');
+
+   if(receipts.marked().length)return alert('Unmark individual transactions first.');
    if(!rows.length)return alert('No changed mappings.');
    if(!confirm('Save these heading changes for past and future records? Individual overrides stay unchanged.\n'+rows.map(r=>r.source_key+' → '+(r.allocation[0]?.account_code||'Unclassified')).join('\n')))return;
    await save('sa_fin_auto_map_v1',rows);
@@ -433,7 +566,10 @@ function bind(){
   $f('sf-tx').onchange=e=>{if(dirty()||heads.marked().length||receipts.marked().length){e.target.value=selectedTx;return alert('Save or reset pending selections first.')}selectedTx=e.target.value;content()};
   const x=model.sources.find(x=>JSON.stringify([x.kind,x.key])===selectedTx&&x.date>=OPENING&&x.date<=to);
   if(x){
-   const store=async a=>save('sa_fin_auto_map_v1',[record(x.kind,'transaction',x.key,a,x.signature)]);
+   const store=async a=>{
+    if(dirty()||heads.marked().length||receipts.marked().length)return alert('Save or clear marked rows first.');
+    return save('sa_fin_auto_map_v1',[record(x.kind,'transaction',x.key,a,x.signature)]);
+   };
    $f('sf-split-save').onclick=action(async()=>{
     const fields=[...root.querySelectorAll('.sf-split-account')],amounts=[...root.querySelectorAll('.sf-split-amount')];
     const raw=fields.map((el,i)=>({account_code:el.value,amount:amounts[i].value})).filter(a=>a.account_code||a.amount);
@@ -443,7 +579,7 @@ function bind(){
    $f('sf-split-clear').onclick=action(async()=>{if(confirm('Mark this transaction unclassified?'))await store([])});
    $f('sf-split-group').onclick=action(async()=>{
     const g=model.maps.find(r=>r.scope==='group'&&r.source_kind===x.kind&&r.source_key===x.group),a=validAllocation(g?.allocation,x.amount,true);
-    if(!a)throw Error('Confirm a group mapping first.');if(confirm('Save current group account as an explicit allocation for this transaction?'))await store(a);
+    if(!a)throw Error('Confirm a group mapping first.');if(confirm('Replace the individual allocation for '+x.ref+' with the heading rule? Future heading changes will also apply.'))await store([{follow_group:true}]);
    });
   }
  }
@@ -454,7 +590,12 @@ function bind(){
  if(tab==='tax')$f('sf-est-calc').onclick=()=>{const i=$f('sf-est-income'),r=$f('sf-est-rate'),c=$f('sf-est-credit');if(!i.value||!r.value||N(i.value)<0||N(r.value)<0||N(r.value)>100||N(c.value)<0)return flash('Enter verified annual taxable income and rate.');const tax=C(N(i.value)*N(r.value)/100);$f('sf-est-result').innerHTML=fmtTable(['Estimate','Amount'],[['Annual estimated tax',M(tax)],['First instalment target (40%, if applicable)',M(tax*.4)],['First instalment less eligible prior payments',M(Math.max(0,tax*.4-N(c.value)))],['Estimated remaining annual tax',M(Math.max(0,tax-N(c.value)))]])};
 }
 const css=`
-#sf-root input:is(.sf-tick,.sf-one,#sf-all,#sf-one-all){min-width:0;width:20px;height:20px;accent-color:#1269bb;cursor:pointer}
+#sf-root input:is(.sf-tick,.sf-one,#sf-all,#sf-one-all){appearance:auto!important;-webkit-appearance:checkbox!important;display:inline-block!important;opacity:1!important;position:static!important;visibility:visible!important;pointer-events:auto!important;min-width:24px!important;width:24px!important;height:24px!important;padding:0!important;margin:3px;accent-color:#1269bb;cursor:pointer;vertical-align:middle}
+#sf-root tr:has(.sf-tick),#sf-root tr:has(.sf-one:enabled){cursor:pointer}
+#sf-root tr:has(.sf-one:disabled){background:#f0f2f4}
+#sf-root tr.sf-picked td:first-child{box-shadow:inset 4px 0 #1269bb}
+#sf-root .sf-bulk summary{padding:10px}
+
 #sf-root tr[hidden]{display:none!important}#sf-root .sf-picked td{background:#e1f0ff}
 #sf-root .sf-bulk{padding:15px;background:white;border-radius:10px;margin-top:18px}
 #sf-root .sf-bulk summary{cursor:pointer;font-weight:700;color:#125b99}
