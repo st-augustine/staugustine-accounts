@@ -356,7 +356,7 @@ function formal(){
  if(tab==='balance'){return warning+fmtTable(['Account','Closing balance'],[...a.filter(x=>x.type==='asset').map(x=>[x.name,M(x.balance)]),['Total assets',M(l.assets)],...a.filter(x=>x.type==='liability').map(x=>[x.name,M(-x.balance)]),['Total liabilities',M(l.liabilities)],...a.filter(x=>x.type==='equity').map(x=>[x.name,M(-x.balance)]),['Unclosed cumulative surplus / loss',M(l.accumulated)],['Liabilities + equity',M(l.liabilities+l.equity+l.accumulated)],['Accounting equation difference',M(l.assets-l.liabilities-l.equity-l.accumulated)]])}
  return '<p class="sf-note">Estimate only. Use accountant/auditor-verified expected annual taxable income and the applicable entity tax rate. Ledger period profit is not automatically annual taxable income.</p>'+warning+'<div class="sf-grid">'+card('Ledger period profit',l.rows.length?l.income-l.expense:null)+'</div><div class="sf-fields"><label>Expected annual taxable income <input id="sf-est-income" type="number" min="0" step=".01"></label><label>Applicable tax rate (%) <input id="sf-est-rate" type="number" min="0" max="100" step=".01"></label><label>Credits / instalments already paid <input id="sf-est-credit" type="number" min="0" step=".01" value="0"></label><button id="sf-est-calc" class="sf-primary">Calculate estimate</button></div><div id="sf-est-result"></div>';
 }
-const tabs=[['overview','Financial summary'],['payroll','Payroll / e-TDS'],['ssf','SSF contributions'],['ledger','Automatic Ledger'],['mapping','Account Mapping'],['trial','Trial Balance'],['profit','Profit & Loss'],['balance','Balance Sheet'],['tax','Estimated Income Tax']];
+const tabs=[['overview','Financial summary'],['payroll','Payroll / e-TDS'],['ssf','SSF · Payroll & contributions'],['ledger','Automatic Ledger'],['mapping','Account Mapping'],['trial','Trial Balance'],['profit','Profit & Loss'],['balance','Balance Sheet'],['tax','Estimated Income Tax']];
 function reportPaper(){
  if(tab==='payroll')return;
  const host=$f('sf-body'),view=$f('sf-view');
@@ -648,7 +648,7 @@ const css=`
 
 #sf-root{position:fixed;inset:0;z-index:99999;background:#edf3fa;color:#162b42;overflow:auto;font:14px system-ui,Arial;padding:22px;box-sizing:border-box}#sf-root *{box-sizing:border-box}#sf-root .sf-shell{max-width:1350px;margin:auto}#sf-root .sf-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0b294c;color:white;padding:18px 22px;border-radius:16px;margin-bottom:15px}#sf-root .sf-head h2{margin:0;font-size:23px}#sf-root .sf-head small{color:#bbd8fd}#sf-root button{cursor:pointer;border:1px solid #c7d6e6;background:white;color:#1e3d5d;border-radius:8px;padding:9px 12px;font-weight:700;white-space:normal}#sf-root .sf-primary,#sf-root .sf-tabs .active{background:#1269bb;color:#fff;border-color:#1269bb}#sf-root .sf-top,#sf-root .sf-tabs,#sf-root .sf-actions{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin:12px 0}#sf-root label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650}#sf-root input,#sf-root select{background:#fff;border:1px solid #becddc;border-radius:7px;padding:9px;color:#162b42;max-width:100%;min-width:85px;font:inherit}#sf-root .sf-period{color:#506477}#sf-root .sf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}#sf-root .sf-card{background:white;padding:18px;border-radius:12px;border:1px solid #d8e3ed;box-shadow:0 3px 12px #0c335a0a;display:flex;flex-direction:column;gap:9px}#sf-root .sf-card strong{font-size:23px;color:#0c5697}#sf-root small,#sf-root .sf-card small{font-size:12px;color:#61768c}#sf-root h3{margin:22px 0 10px;font-size:17px;color:#0c3965}#sf-root .sf-scroll{overflow:auto;border:1px solid #d9e4ef;border-radius:10px;margin:12px 0;background:white}#sf-root table{border-collapse:collapse;width:100%;font-size:13px}#sf-root td,#sf-root th{padding:10px 12px;text-align:left;border-bottom:1px solid #e1e8f0;white-space:normal}#sf-root th{background:#e1edf8;color:#163f64;font-weight:700}#sf-root tr:last-child td{border-bottom:0}#sf-root .sf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;background:white;padding:16px;border-radius:12px;border:1px solid #d8e3ed}#sf-root .sf-note,#sf-root .sf-warning{padding:12px;background:#fff7dc;border:1px solid #f0dda0;border-radius:8px;line-height:1.5;color:#795b13}#sf-root .sf-warning{background:#fff1f0;color:#912929;border-color:#e9b7b4}#sf-msg{min-height:20px;color:#125f8f;font-weight:700}#sf-root .sf-head button{color:#0b294c}#sf-nav{width:100%}@media(max-width:600px){#sf-root{padding:10px}#sf-root .sf-head{padding:14px}#sf-root .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-root .sf-card{padding:12px}#sf-root .sf-card strong{font-size:17px}#sf-root .sf-top>label{flex:1;min-width:120px}}@media print{body.sf-printing>*:not(#sf-root){display:none!important}body.sf-printing #sf-root,body.sf-printing #sf-root *{visibility:visible!important}#sf-root{position:static;padding:0;background:white;overflow:visible;color:black}#sf-root button,#sf-root .sf-top,#sf-root .sf-tabs,#sf-root form,#sf-root .sf-actions,#sf-msg{display:none!important}#sf-root .sf-head{background:white;color:black;padding:0}#sf-root .sf-head small{color:#444}#sf-root .sf-scroll{overflow:visible}#sf-root table{font-size:10px}#sf-root .sf-card{break-inside:avoid;box-shadow:none}}`;
 function close(){renderLedger=null;ssDirty=false;ssPerson='';++loadEpoch;loading=false;dataReady=false;opened=false;root?.remove();root=null;document.body.classList.remove('sf-printing');model=null;}
-async function open(){if(opened||!allowed())return;opened=true;tab='overview';to=now();from=fyStart(to);payMonth=from.slice(0,7);root=document.createElement('div');root.id='sf-root';root.innerHTML='<div class="sf-shell"><header class="sf-head"><div><h2>St. Augustine · Financial Reports</h2><small>Accountant only'+(DEMO?' — LOCAL DEMO':'')+'</small></div><button id="sf-close">Back to Accounts</button></header><div id="sf-msg">Loading…</div><main id="sf-body"></main></div>';document.body.append(root);document.body.classList.add('sf-printing');$f('sf-close').onclick=()=>{if(canLeave())close()};ssMonth=to.slice(0,7);menu();}
+async function open(){if(opened||!allowed())return;opened=true;tab='overview';to=now();from=fyStart(to);payMonth=from.slice(0,7);root=document.createElement('div');root.id='sf-root';root.innerHTML='<div class="sf-shell"><header class="sf-head"><div><h2>St. Augustine · Financial Reports</h2><small>Accountant only'+(DEMO?' — LOCAL DEMO':'')+'</small></div><button id="sf-close">Back to Accounts</button></header><div id="sf-msg">Loading…</div><main id="sf-body"></main></div>';document.body.append(root);document.body.classList.add('sf-printing');$f('sf-close').onclick=()=>{if(canLeave())close()};ssMode='history';ssStart=ssEnd='';ssMonth=to.slice(0,7);menu();}
 const SSF='sa_fin_ssf_rules_v1';
 let ssMonth='',ssPerson='',ssDirty=false;
 demoStore.ssf=[];
@@ -661,9 +661,9 @@ async function quickModel(scope,status){
  const p=pay.data?.length===1?pay.data[0].state_json:null;
  if(!Array.isArray(p?.staff)||!Array.isArray(p?.payroll))throw Error('Payroll state unavailable or ambiguous.');
  const failed=rest.find(x=>x.error);
- if(failed)throw Error((scope==='ssf'?'Check SSF_setup.sql and Accountant access. ':'')+failed.error);
+ if(failed&&scope!=='ssf')throw Error((scope==='ssf'?'Check SSF_setup.sql and Accountant access. ':'')+failed.error);
  return {scope,staff:p.staff,payroll:p.payroll,advances:p.advances||[],sqlError:'',payError:'',
-  ...(scope==='ssf'?{ssf:rest[0].rows}:{rules:rest[0].rows,deposits:rest[1].rows})};
+  ...(scope==='ssf'?{ssf:rest[0].rows,ssError:failed?.error||''}:{rules:rest[0].rows,deposits:rest[1].rows})};
 }
 function canLeave(){
  if(busy){flash('Please wait for the save to finish.');return false}
@@ -722,18 +722,7 @@ function ssRoster(m,month){
  return [...people].map(([id,name])=>({id,name:String(name),rule:latest.get(id)})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 const ssMoney=v=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-function ssView(){
- const people=ssRoster(model,ssMonth),on=people.filter(x=>x.rule?.enabled);
- if(!people.some(x=>x.id===ssPerson))ssPerson=people[0]?.id||'';
- const selected=people.find(x=>x.id===ssPerson),r=selected?.rule;
- const future=model.ssf.filter(x=>x.staff_id===ssPerson&&x.effective_period>ssMonth).map(x=>x.effective_period).sort()[0];
- const sums=[0,0,0,0];
- const rows=on.map(({id,name,rule},i)=>{
-  const cells=ssAmounts(rule.basic_salary).map((n,j)=>{sums[j]+=Math.round(n*100);return '<td>'+ssMoney(n)+'</td>'}).join('');
-  return '<tr><td>'+(i+1)+'</td><td>'+E(name)+'</td><td>'+E(rule.ssf_id)+'</td>'+cells+'<td class="ss-control"><button data-edit-ss="'+E(id)+'">Edit</button></td></tr>';
- }).join('');
- const monthName=['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'][Number(ssMonth.slice(5))-1];
- return `<style>
+const ssStyle=`<style>
  #sf-root .ss-panel{background:white;border:1px solid #d9e4ee;border-radius:14px;padding:18px;margin:14px 0}
  #sf-root .ss-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
  #sf-root .ss-form label{display:grid;gap:6px;font-weight:600;font-size:13px;max-width:100%}
@@ -758,7 +747,124 @@ function ssView(){
  #sf-root .ss-report tfoot{display:table-row-group}
  #sf-root .ss-sign{display:flex;justify-content:space-around;break-inside:avoid;padding-top:60px}
  #sf-root .ss-sign span{border-top:1px solid #234;padding:6px 34px}
+ }</style>`;
+let ssMode='history',ssStart='',ssEnd='';
+const ssPaid=r=>r.provided===true||r.provided===1||r.provided==='true';
+const bsMonths=['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+const ssLabel=m=>bsMonths[Number(m.slice(5))-1]+' '+m.slice(0,4);
+function ssDefaults(){
+ const first=fyStart(now()).slice(0,7),last=now().slice(0,7);
+ const paid=model.payroll.filter(r=>ssPaid(r)&&period(r.period)&&r.period>=first&&r.period<=last);
+ return [first,paid.map(r=>r.period).sort().pop()||last];
+}
+function ssPeriods(first,last){
+ const months=[];
+ if(!period(first)||!period(last)||first>last)return months;
+ for(let y=+first.slice(0,4),m=+first.slice(5);months.length<12;){
+  const k=y+'-'+String(m).padStart(2,'0');months.push(k);
+  if(k===last)return months;
+  if(++m===13){y++;m=1}
+ }
+ return [];
+}
+// Read the same deduction as net(). Never infer it from contribution rates or current membership.
+function ssActual(months){
+ const employees=new Map(),active=new Map(model.staff.map(s=>[String(s.id),s]));
+ const paidMonths=new Set(),issues=[],unpaid=[];
+ for(const [i,r] of model.payroll.entries()){
+  const j=months.indexOf(r.period);
+  if(j<0)continue;
+  const id=String(r.staffId??'').trim(),profile=active.get(id);
+  const name=r.staffName||profile?.name||r.staffCode||id||('Record '+(i+1));
+  const tag=name+' · '+r.period;
+  const raw=String(r.ssf??'').trim().replace(/^(-?\d{1,3}(?:,\d{3})+)(\.\d+)?$/,(_,a,b)=>a.replaceAll(',','')+(b||''));
+  if(!ssPaid(r)){if(Number(raw))unpaid.push(tag);continue}
+  paidMonths.add(r.period);
+  if(raw&&!/^-?\d+(\.\d+)?$/.test(raw)){issues.push('Invalid SSF amount: '+tag);continue}
+  const amount=Math.round(Number(raw)*100);
+  if(!Number.isSafeInteger(amount)){issues.push('Check amount: '+tag);continue}
+  const key=id?'id:'+id:r.staffCode?'code:'+r.staffCode:'record:'+i;
+  if(!employees.has(key))employees.set(key,{name,code:profile?.code||r.staffCode||'',values:months.map(()=>null),total:0});
+  const item=employees.get(key);
+  if(item.values[j]!==null&&(amount||item.values[j]))issues.push('Multiple paid records included: '+tag);
+  if(!id&&!r.staffCode&&amount)issues.push('Missing employee ID: '+tag);
+  item.values[j]=(item.values[j]??0)+amount;
+  item.total+=amount;
+ }
+ const rows=[...employees.values()].filter(x=>x.values.some(v=>v)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const totals=months.map((_,i)=>rows.reduce((s,x)=>s+(x.values[i]||0),0));
+ return {rows,totals,total:totals.reduce((a,b)=>a+b,0),issues,unpaid,paidMonths};
+}
+function ssHistory(){
+ const [start,end]=ssDefaults(),months=ssPeriods(ssStart||start,ssEnd||end);
+ const {rows,totals,total,issues,unpaid,paidMonths}=ssActual(months);
+ const money=n=>n===null?'—':ssMoney(n/100);
+ const cols=months.length+3;
+ const missing=months.filter(m=>!paidMonths.has(m));
+ return `<style>
+ #sf-root .ss-history table{min-width:720px;font-size:13px}
+ #sf-root .ss-history table :is(td,th):not(:nth-child(2)){text-align:right}
+ #sf-root .ss-history table td:last-child{background:#e4f4ef;font-weight:bold}
+ #sf-root .ss-history table td small{display:block;color:#516579}
+ #sf-root .ss-history .ss-total{font-size:20px;font-weight:bold;color:#005c51}
+ #sf-root .ss-history .ss-brand{letter-spacing:1px}
+ @media print{
+ #sf-root .ss-history table{min-width:0!important;font-size:${months.length>8?'7.4':'10'}pt!important}
+ #sf-root .ss-history table :is(td,th){padding:${months.length>8?'4px 2px':'7px 5px'}!important;white-space:normal!important}
+ #sf-root .ss-history table td:not(:nth-child(2)){white-space:nowrap!important}
  }</style>
+ <div class="ss-panel ss-control ss-form">
+ <label>From month (BS)<input id="ss-from" size="9" maxlength="7" value="${months[0]}"></label>
+ <label>To month (BS)<input id="ss-to" size="9" maxlength="7" value="${months.at(-1)}"></label>
+ <button id="ss-apply" class="sf-primary">View deductions</button>
+ <button id="ss-fy">Current FY</button><button id="ss-refresh">Refresh Payroll</button>
+ <button id="ss-print" class="sf-primary">Print / PDF</button></div>
+ <article class="ss-panel ss-report ss-history">
+ <div class="ss-brand">ST. AUGUSTINE ACADEMIC FOUNDATION</div>
+ <h2>SSF deductions from paid salaries${DEMO?' · SAMPLE':''}</h2>
+ <p>${ssLabel(months[0])} – ${ssLabel(months.at(-1))} BS &nbsp; | &nbsp; ${rows.length} employees &nbsp; | &nbsp; Payroll · NPR</p>
+ <p class="ss-total">Total deducted &nbsp; ${M(total/100)}</p>
+ ${issues.length?'<p class="sf-warning">Review before using totals · '+issues.map(E).join(' / ')+'</p>':''}
+ ${missing.length?'<p class="sf-note">No paid payroll records for '+missing.map(ssLabel).join(', ')+'.</p>':''}
+ <div class="sf-scroll"><table><thead><tr><th>No.</th><th>Employee</th>${months.map(m=>'<th>'+bsMonths[+m.slice(5)-1]+'<br>'+m+'</th>').join('')}<th>Total</th></tr></thead>
+ <tbody>${rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+E(x.name)+'<small>'+E(x.code)+'</small></td>'+x.values.map(n=>'<td>'+money(n)+'</td>').join('')+'<td>'+money(x.total)+'</td></tr>').join('')||'<tr><td colspan="'+cols+'">No SSF deductions found in paid payroll for this period.</td></tr>'}</tbody>
+ <tfoot><tr><td colspan="2">Total</td>${totals.map((n,j)=>'<td>'+money(paidMonths.has(months[j])?n:null)+'</td>').join('')}<td>'+money(total)+'</td></tr></tfoot></table></div>
+ <p><small>— No paid record. &nbsp; 0.00 No deduction recorded. &nbsp; Figures reflect payroll deductions, not confirmation of SSF deposits.</small></p>
+ ${unpaid.length?'<p class="sf-note">Excluded unpaid records with SSF amounts: '+unpaid.length+'</p>':''}
+ <div class="ss-sign"><span>Prepared by</span><span>Checked by</span><span>Approved by</span></div></article>`;
+}
+function ssView(){
+ const history=ssMode==='history';
+ return ssStyle+`<div class="sf-actions ss-control"><button id="ss-history" class="${history?'sf-primary':''}">Payroll deductions</button><button id="ss-settings" class="${history?'':'sf-primary'}">SSF ID / ON–OFF / 11% + 20%</button></div>`+
+ (history?ssHistory():model.ssError?'<p class="sf-warning">'+E(model.ssError)+'</p>':ssSettings());
+}
+function bindSS(){
+ for(const key of ['history','settings'])$f('ss-'+key).onclick=()=>{if(canLeave()){ssMode=key;content();flash('')}};
+ if(ssMode==='settings'){if(!model.ssError)bindSettings();return}
+ const a=$f('ss-from'),b=$f('ss-to'),start=a.value,end=b.value;
+ $f('ss-apply').onclick=()=>{
+  if(!ssPeriods(a.value.trim(),b.value.trim()).length)return flash('Enter BS months YYYY-MM in order, up to 12 months.');
+  ssStart=a.value.trim();ssEnd=b.value.trim();content();flash('');
+ };
+ $f('ss-fy').onclick=()=>{ssStart=ssEnd='';content();flash('')};
+ $f('ss-refresh').onclick=initialLoad;
+ $f('ss-print').onclick=()=>{
+  if(a.value!==start||b.value!==end)return flash('Click View deductions before printing.');
+  if(dataReady&&allowed())window.print();
+ };
+}
+function ssSettings(){
+ const people=ssRoster(model,ssMonth),on=people.filter(x=>x.rule?.enabled);
+ if(!people.some(x=>x.id===ssPerson))ssPerson=people[0]?.id||'';
+ const selected=people.find(x=>x.id===ssPerson),r=selected?.rule;
+ const future=model.ssf.filter(x=>x.staff_id===ssPerson&&x.effective_period>ssMonth).map(x=>x.effective_period).sort()[0];
+ const sums=[0,0,0,0];
+ const rows=on.map(({id,name,rule},i)=>{
+  const cells=ssAmounts(rule.basic_salary).map((n,j)=>{sums[j]+=Math.round(n*100);return '<td>'+ssMoney(n)+'</td>'}).join('');
+  return '<tr><td>'+(i+1)+'</td><td>'+E(name)+'</td><td>'+E(rule.ssf_id)+'</td>'+cells+'<td class="ss-control"><button data-edit-ss="'+E(id)+'">Edit</button></td></tr>';
+ }).join('');
+ const monthName=['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'][Number(ssMonth.slice(5))-1];
+ return `
  <div class="ss-panel ss-control">
  <div class="ss-form"><label>Effective month (BS)<input id="ss-month" value="${ssMonth}" maxlength="7" size="9"></label><button id="ss-view">View month</button><button id="ss-refresh">Refresh</button><button id="ss-print" class="sf-primary">Print / PDF</button></div>
  <hr style="border:0;border-top:1px solid #dbe4ec;margin:16px 0">
@@ -781,7 +887,7 @@ function ssView(){
  <p>Calculated from saved SSF basic salaries. Actual deductions and deposits require separate verification.</p>
  <div class="ss-sign"><span>Prepared by</span><span>Checked by</span><span>Approved by</span></div></article>`;
 }
-function bindSS(){
+function bindSettings(){
  const form=$f('ss-form'),basic=$f('ss-basic'),id=$f('ss-id'),enabled=$f('ss-enabled'),picker=$f('ss-person');
  const on=()=>enabled.value==='on';
  function preview(){
