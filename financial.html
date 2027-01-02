@@ -648,14 +648,14 @@ const css=`
 
 #sf-root{position:fixed;inset:0;z-index:99999;background:#edf3fa;color:#162b42;overflow:auto;font:14px system-ui,Arial;padding:22px;box-sizing:border-box}#sf-root *{box-sizing:border-box}#sf-root .sf-shell{max-width:1350px;margin:auto}#sf-root .sf-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0b294c;color:white;padding:18px 22px;border-radius:16px;margin-bottom:15px}#sf-root .sf-head h2{margin:0;font-size:23px}#sf-root .sf-head small{color:#bbd8fd}#sf-root button{cursor:pointer;border:1px solid #c7d6e6;background:white;color:#1e3d5d;border-radius:8px;padding:9px 12px;font-weight:700;white-space:normal}#sf-root .sf-primary,#sf-root .sf-tabs .active{background:#1269bb;color:#fff;border-color:#1269bb}#sf-root .sf-top,#sf-root .sf-tabs,#sf-root .sf-actions{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin:12px 0}#sf-root label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650}#sf-root input,#sf-root select{background:#fff;border:1px solid #becddc;border-radius:7px;padding:9px;color:#162b42;max-width:100%;min-width:85px;font:inherit}#sf-root .sf-period{color:#506477}#sf-root .sf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}#sf-root .sf-card{background:white;padding:18px;border-radius:12px;border:1px solid #d8e3ed;box-shadow:0 3px 12px #0c335a0a;display:flex;flex-direction:column;gap:9px}#sf-root .sf-card strong{font-size:23px;color:#0c5697}#sf-root small,#sf-root .sf-card small{font-size:12px;color:#61768c}#sf-root h3{margin:22px 0 10px;font-size:17px;color:#0c3965}#sf-root .sf-scroll{overflow:auto;border:1px solid #d9e4ef;border-radius:10px;margin:12px 0;background:white}#sf-root table{border-collapse:collapse;width:100%;font-size:13px}#sf-root td,#sf-root th{padding:10px 12px;text-align:left;border-bottom:1px solid #e1e8f0;white-space:normal}#sf-root th{background:#e1edf8;color:#163f64;font-weight:700}#sf-root tr:last-child td{border-bottom:0}#sf-root .sf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;background:white;padding:16px;border-radius:12px;border:1px solid #d8e3ed}#sf-root .sf-note,#sf-root .sf-warning{padding:12px;background:#fff7dc;border:1px solid #f0dda0;border-radius:8px;line-height:1.5;color:#795b13}#sf-root .sf-warning{background:#fff1f0;color:#912929;border-color:#e9b7b4}#sf-msg{min-height:20px;color:#125f8f;font-weight:700}#sf-root .sf-head button{color:#0b294c}#sf-nav{width:100%}@media(max-width:600px){#sf-root{padding:10px}#sf-root .sf-head{padding:14px}#sf-root .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-root .sf-card{padding:12px}#sf-root .sf-card strong{font-size:17px}#sf-root .sf-top>label{flex:1;min-width:120px}}@media print{body.sf-printing>*:not(#sf-root){display:none!important}body.sf-printing #sf-root,body.sf-printing #sf-root *{visibility:visible!important}#sf-root{position:static;padding:0;background:white;overflow:visible;color:black}#sf-root button,#sf-root .sf-top,#sf-root .sf-tabs,#sf-root form,#sf-root .sf-actions,#sf-msg{display:none!important}#sf-root .sf-head{background:white;color:black;padding:0}#sf-root .sf-head small{color:#444}#sf-root .sf-scroll{overflow:visible}#sf-root table{font-size:10px}#sf-root .sf-card{break-inside:avoid;box-shadow:none}}`;
 function close(){renderLedger=null;ssDirty=false;ssPerson='';++loadEpoch;loading=false;dataReady=false;opened=false;root?.remove();root=null;document.body.classList.remove('sf-printing');model=null;}
-async function open(){if(opened||!allowed())return;opened=true;tab='overview';to=now();from=fyStart(to);payMonth=from.slice(0,7);root=document.createElement('div');root.id='sf-root';root.innerHTML='<div class="sf-shell"><header class="sf-head"><div><h2>St. Augustine · Financial Reports</h2><small>Accountant only'+(DEMO?' — LOCAL DEMO':'')+'</small></div><button id="sf-close">Back to Accounts</button></header><div id="sf-msg">Loading…</div><main id="sf-body"></main></div>';document.body.append(root);document.body.classList.add('sf-printing');$f('sf-close').onclick=()=>{if(canLeave())close()};ssMode='history';ssStart=ssEnd='';ssMonth=to.slice(0,7);menu();}
+async function open(){if(opened||!allowed())return;opened=true;tab='overview';to=now();from=fyStart(to);payMonth=from.slice(0,7);root=document.createElement('div');root.id='sf-root';root.innerHTML='<div class="sf-shell"><header class="sf-head"><div><h2>St. Augustine · Financial Reports</h2><small>Accountant only'+(DEMO?' — LOCAL DEMO':'')+'</small></div><button id="sf-close">Back to Accounts</button></header><div id="sf-msg">Loading…</div><main id="sf-body"></main></div>';document.body.append(root);document.body.classList.add('sf-printing');$f('sf-close').onclick=()=>{if(canLeave())close()};auditEstimate=false;ssMode='history';ssStart=ssEnd='';ssMonth=to.slice(0,7);menu();}
 const SSF='sa_fin_ssf_rules_v1';
 let ssMonth='',ssPerson='',ssDirty=false;
 demoStore.ssf=[];
 function scopeFor(t){return ['ssf','payroll'].includes(t)?t:'accounts'}
 async function quickModel(scope,status){
  status(scope==='ssf'?'Loading staff and SSF settings…':'Loading payroll and e-TDS…');
- const tables=scope==='ssf'?[SSF]:['sa_fin_etds_rules_v1','sa_fin_tax_deposits_v1'];
+ const tables=scope==='ssf'?[SSF,'sa_fin_etds_rules_v1']:['sa_fin_etds_rules_v1','sa_fin_tax_deposits_v1'];
  const [pay,...rest]=await Promise.all([sb.from('payroll_app_state').select('state_json').limit(2),...tables.map(t=>getOptional(t))]);
  if(pay.error)throw pay.error;
  const p=pay.data?.length===1?pay.data[0].state_json:null;
@@ -663,7 +663,7 @@ async function quickModel(scope,status){
  const failed=rest.find(x=>x.error);
  if(failed&&scope!=='ssf')throw Error((scope==='ssf'?'Check SSF_setup.sql and Accountant access. ':'')+failed.error);
  return {scope,staff:p.staff,payroll:p.payroll,advances:p.advances||[],sqlError:'',payError:'',
-  ...(scope==='ssf'?{ssf:rest[0].rows,ssError:failed?.error||''}:{rules:rest[0].rows,deposits:rest[1].rows})};
+  ...(scope==='ssf'?{ssf:rest[0].rows,ssError:rest[0].error,rules:rest[1].rows,auditError:rest[1].error}:{rules:rest[0].rows,deposits:rest[1].rows})};
 }
 function canLeave(){
  if(busy){flash('Please wait for the save to finish.');return false}
@@ -833,13 +833,162 @@ function ssHistory(){
  ${unpaid.length?'<p class="sf-note">Excluded unpaid records with SSF amounts: '+unpaid.length+'</p>':''}
  <div class="ss-sign"><span>Prepared by</span><span>Checked by</span><span>Approved by</span></div></article>`;
 }
+// Paid payroll audit. All monetary aggregation is in integer paisa.
+let auditEstimate=false;
+function auditReport(months){
+ const ledger=new Map(),seen=new Set(),paid=new Set(),notices=new Set();
+ const staff=new Map(model.staff.map(s=>[String(s.id),s]));
+ const latest=(list,k,m)=>list.filter(x=>String(x.staff_id)===k&&x.effective_period<=m).sort((a,b)=>b.effective_period.localeCompare(a.effective_period))[0];
+ const cents=(x)=>{
+  const v=String(x??'').trim().replace(/^(-?\d{1,3}(?:,\d{3})+)(\.\d+)?$/,(_,a,b)=>a.replaceAll(',','')+(b||''));
+  if(!Number.isFinite(Number(v)))throw Error('Invalid amount in payroll. Check the source record.');
+  return Math.round(Number(v)*100);
+ };
+ const idList=(list,k,field)=>[...new Set(list.filter(x=>String(x.staff_id)===k).map(x=>String(x[field]||'').trim()).filter(Boolean))];
+ let calculated=0,unmatched=0,estimated=0;
+ for(const [pos,p] of model.payroll.entries()){
+  if(!ssPaid(p)||!months.includes(p.period))continue;
+  const id=String(p.staffId??'').trim(),s=id?staff.get(id)||{}:{};
+  const key=id?'id:'+id:p.staffCode?'code:'+p.staffCode:'record:'+pos;
+  const fingerprint=key+'|'+p.period;
+  if(seen.has(fingerprint))throw Error('Multiple paid records for '+(p.staffName||s.name||key)+' in '+p.period+'. Review Payroll before printing.');
+  seen.add(fingerprint);paid.add(p.period);
+  const rule=id&&latest(model.ssf,id,p.period);
+  const tds=id&&latest(model.rules,id,p.period);
+  const uniqueSSF=id?idList(model.ssf,id,'ssf_id'):[];
+  const uniquePAN=id?idList(model.rules,id,'pan_number').filter(pan):[];
+  const ssid=String(rule?.ssf_id||p.ssfId||s.ssfId||(uniqueSSF.length===1?uniqueSSF[0]:'')).trim();
+  const taxid=[tds?.pan_number,p.pan,s.pan,uniquePAN.length===1?uniquePAN[0]:''].map(x=>String(x||'').trim()).find(pan);
+  if(!ledger.has(key))ledger.set(key,{name:p.staffName||s.name||p.staffCode||'Unknown',role:p.designation||s.designation||s.post||s.position||'',code:s.code||p.staffCode||'',pans:new Set(),ids:new Set(),n:0,active:0,v:Array(12).fill(0)});
+  const a=ledger.get(key);a.n++;
+  if(taxid)a.pans.add(taxid);
+  if(ssid)a.ids.add(ssid);
+  const base=cents(p.basic),allow=(Array.isArray(p.allowances)?p.allowances:[]).reduce((n,x)=>n+cents(x.amount),0);
+  const gross=base+allow,actual=cents(p.ssf);
+  const adv=cents(p.advance)+model.advances.filter(x=>id&&String(x.staffId)===id&&x.period===p.period).reduce((n,x)=>n+cents(x.amount),0);
+  const other=adv+cents(p.otherDed)+cents(p.absentDed);
+  let tax;
+  if(p.taxAmount!=null&&String(p.taxAmount).trim()!=='')tax=cents(p.taxAmount);
+  else if(p.taxMode!=='manual'&&p.taxPct!=null&&String(p.taxPct).trim()!==''){
+   tax=Math.round(Math.max(0,gross-cents(p.absentDed)-actual)/100*cents(p.taxPct)/10000)*100;
+   calculated++;
+  }else{tax=null;notices.add('Missing payroll tax values');}
+  let ss=[0,0,0,0];
+  if(rule?.enabled||actual!==0){
+   a.active++;
+   if(rule?.enabled&&Number(rule.basic_salary)>0)ss=ssAmounts(rule.basic_salary).map(cents);
+   else if(auditEstimate&&actual>0){
+    const employee=Math.round(actual*11/31);
+    ss=[null,employee,actual-employee,actual];a.estimate=true;estimated++;
+   }else{ss=[null,null,null,null];unmatched++}
+  }
+  const row=[base,allow,gross,...ss,actual,tax,other,ss[2]===null?null:gross+ss[2],tax===null?null:gross-other-actual-tax];
+  a.v=a.v.map((x,i)=>x===null||row[i]===null?null:x+row[i]);
+ }
+ if(model.ssError)notices.add('SSF settings unavailable');
+ if(model.auditError)notices.add('e-TDS PAN records unavailable');
+ if(calculated)notices.add('Tax calculated from Payroll rates for '+calculated+' records');
+ if(estimated)notices.add('* Estimated split for '+estimated+' records assuming a full 31% deduction');
+ if(unmatched)notices.add('Missing effective SSF basic for '+unmatched+' records');
+ const gap=months.filter(m=>!paid.has(m));
+ if(gap.length)notices.add('No paid salary in '+gap.join(', '));
+ const rows=[...ledger.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const totals=Array.from({length:12},(_,i)=>rows.some(r=>r.v[i]===null)?null:rows.reduce((n,r)=>n+r.v[i],0));
+ return {rows,totals,notices:[...notices]};
+}
+function auditView(){
+ const [lo,hi]=ssDefaults(),months=ssPeriods(ssStart||lo,ssEnd||hi);
+ const first=months[0],last=months.at(-1);
+ let data,problem;
+ try{data=auditReport(months)}catch(err){problem=err.message}
+ const controls=`<div class="ss-panel ss-control ss-form">
+ <label>From month (BS)<input id="au-from" size="9" maxlength="7" value="${first}"></label>
+ <label>To month (BS)<input id="au-to" size="9" maxlength="7" value="${last}"></label>
+ <label>When SSF basic is missing<select id="au-method"><option value="actual">Show deduction only</option><option value="estimate" ${auditEstimate?'selected':''}>Estimate split if 31% was deducted</option></select></label>
+ <button id="au-go" class="sf-primary">View report</button><button id="au-fy">Current FY</button><button id="au-refresh">Refresh</button>
+ <button id="au-print" class="sf-primary" ${data?.rows.length?'':'disabled'}>Print / PDF</button></div>`;
+ if(problem)return controls+'<p class="sf-warning">'+E(problem)+'</p>';
+ const {rows,totals,notices}=data;
+ if(!rows.length)return controls+'<p class="sf-note">No paid salaries in this period.</p>';
+ const heads=['No.','Employee / Role','PAN','SSF ID / Status','Mos.','Basic','Allow.','Gross','SSF base','Staff<br>11%','School<br>20%','Total<br>31%','SSF cut','Tax cut<br>1% / TDS','Other cuts','School cost','Net pay'];
+ const cells=vals=>vals.map(x=>'<td>'+(x===null?'—':ssMoney(x/100))+'</td>').join('');
+ const pageSize=23,count=Math.ceil(rows.length/pageSize);
+ const sheet=Array.from({length:count},(_,i)=>{
+  const part=rows.slice(i*pageSize,(i+1)*pageSize);
+  return `<article class="au-page">
+  <header><div><b>ST. AUGUSTINE ACADEMIC FOUNDATION</b><h2>Payroll &amp; SSF audit summary${DEMO?' · SAMPLE':''}</h2></div>
+  <div>${ssLabel(first)} – ${ssLabel(last)} BS<br>${first} to ${last} · NPR · Page ${i+1} / ${count}</div></header>
+  <div class="au-strip"><span>Paid employees <b>${rows.length}</b></span><span>Gross salary <b>${M(totals[2]/100)}</b></span><span>SSF deducted <b>${M(totals[7]/100)}</b></span><span>Tax deducted <b>${totals[8]===null?'—':M(totals[8]/100)}</b></span></div>
+  <table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead>
+  <tbody>${part.map((a,j)=>`<tr><td>${i*pageSize+j+1}</td><td>${E(a.name)}${a.estimate?' *':''}<small>${E(a.role||a.code)}</small></td>
+  <td>${E([...a.pans].join(' / ')||'—')}</td><td>${E([...a.ids].join(' / ')||'—')}<small>${!a.active?'No SSF':a.active===a.n?'SSF':a.active+'/'+a.n+' months'}</small></td><td>${a.n}</td>${cells(a.v)}</tr>`).join('')}</tbody>
+  ${i===count-1?'<tfoot><tr><td colspan="5">Grand total · all employees</td>'+cells(totals)+'</tr></tfoot>':''}</table>
+  <div class="au-notes">${notices.length?'<b>'+E(notices.join(' · '))+'</b><br>':''}
+  Paid months only. SSF cut and tax cut are Payroll deductions. The 11%, 20% and 31% columns are calculated contributions, not deposit confirmations.<br>
+  School cost = gross + school share. Net pay = gross − SSF cut − tax cut − absences, advances and other deductions. A dash indicates missing data or an incomplete total.</div>
+  ${i===count-1?'<footer><span>Prepared by</span><span>Checked by</span><span>Approved by</span></footer>':''}</article>`;
+ }).join('');
+ return controls+`<style>
+ #sf-root .au-view{overflow:auto}
+ #sf-root .au-page{background:white;border-radius:12px;padding:20px;min-width:1520px;margin-bottom:12px;color:#152d44;font:13px Arial,sans-serif}
+ #sf-root .au-page header,#sf-root .au-strip,#sf-root .au-page footer{display:flex;justify-content:space-between;align-items:center}
+ #sf-root .au-page header{border-bottom:2px solid #11766d;padding-bottom:8px;line-height:1.4}
+ #sf-root .au-page header b{letter-spacing:1.2px;color:#09655c}
+ #sf-root .au-page h2{margin:2px 0 0;font:700 20px Arial}
+ #sf-root .au-page header div:last-child{text-align:right}
+ #sf-root .au-strip{padding:8px 0}
+ #sf-root .au-page table{border-collapse:collapse;width:100%;font:inherit;min-width:0;font-variant-numeric:tabular-nums}
+ #sf-root .au-page :is(td,th){text-align:right;padding:5px 4px;border:1px solid #c3cfda;white-space:nowrap;color:inherit}
+ #sf-root .au-page :is(td,th):nth-child(2),#sf-root .au-page tfoot td:first-child{text-align:left;white-space:normal}
+ #sf-root .au-page :is(td,th):nth-child(4){text-align:center}
+ #sf-root .au-page small{display:block;font-size:.85em;color:#435b70}
+ #sf-root .au-page tbody tr:nth-child(even){background:#f4f8fb}
+ #sf-root .au-page th{background:#173956;color:white}
+ #sf-root .au-page tfoot td,#sf-root .au-page tbody td:last-child{background:#dff3ee;font-weight:bold}
+ #sf-root .au-notes{line-height:1.3;margin-top:8px;color:#425a6b}
+ #sf-root .au-notes b{color:#913f12}
+ #sf-root .au-page footer{padding:36px 8% 0;break-inside:avoid}
+ #sf-root .au-page footer span{border-top:1px solid #395668;padding:4px 20px 0}
+ @media print{
+ @page{size:A4 landscape;margin:7mm}
+ #sf-root .au-view,#sf-root .au-page{width:100%!important;min-width:0!important;margin:0!important;padding:0!important;overflow:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #sf-root .au-page{font:7pt Arial,sans-serif}
+ #sf-root .au-page+.au-page{break-before:page}
+ #sf-root .au-page h2{font-size:12pt}
+ #sf-root .au-page header{padding-bottom:3px}
+ #sf-root .au-strip{padding:5px 0}
+ #sf-root .au-page table{font-size:6.6pt;line-height:1.04;min-width:0!important}
+ #sf-root .au-page tr{break-inside:avoid}
+ #sf-root .au-page :is(td,th){padding:1.6px 2px;position:static}
+ #sf-root .au-page tbody td:nth-child(2){min-width:27mm;max-width:38mm;overflow-wrap:anywhere}
+ #sf-root .au-page tbody :is(td:nth-child(3),td:nth-child(4)){white-space:normal;overflow-wrap:anywhere;max-width:21mm}
+ #sf-root .au-page :is(td:nth-child(3),td:nth-child(4)){min-width:16mm}
+ #sf-root .au-notes{font-size:6.6pt}
+ #sf-root .au-page footer{padding-top:24px}
+ }</style><div class="au-view">${sheet}</div>`;
+}
+function bindAudit(){
+ const a=$f('au-from'),b=$f('au-to'),m=$f('au-method'),first=a.value,last=b.value;
+ $f('au-go').onclick=()=>{
+  if(!ssPeriods(a.value.trim(),b.value.trim()).length)return flash('Enter valid BS months in order, up to 12 months.');
+  ssStart=a.value.trim();ssEnd=b.value.trim();auditEstimate=m.value==='estimate';content();flash('');
+ };
+ $f('au-fy').onclick=()=>{ssStart=ssEnd='';auditEstimate=false;content();flash('')};
+ $f('au-refresh').onclick=initialLoad;
+ $f('au-print').onclick=()=>{
+  if(a.value!==first||b.value!==last||(m.value==='estimate')!==auditEstimate)return flash('Click View report before printing.');
+  if(dataReady&&allowed())window.print();
+ };
+}
+
 function ssView(){
  const history=ssMode==='history';
- return ssStyle+`<div class="sf-actions ss-control"><button id="ss-history" class="${history?'sf-primary':''}">Payroll deductions</button><button id="ss-settings" class="${history?'':'sf-primary'}">SSF ID / ON–OFF / 11% + 20%</button></div>`+
- (history?ssHistory():model.ssError?'<p class="sf-warning">'+E(model.ssError)+'</p>':ssSettings());
+ return ssStyle+`<div class="sf-actions ss-control"><button id="ss-history" class="${history?'sf-primary':''}">Payroll deductions</button><button id="ss-audit" class="${ssMode==='audit'?'sf-primary':''}">Payroll audit · A4</button><button id="ss-settings" class="${ssMode==='settings'?'sf-primary':''}">SSF ID / ON–OFF / 11% + 20%</button></div>`+
+ (history?ssHistory():ssMode==='audit'?auditView():model.ssError?'<p class="sf-warning">'+E(model.ssError)+'</p>':ssSettings());
 }
 function bindSS(){
- for(const key of ['history','settings'])$f('ss-'+key).onclick=()=>{if(canLeave()){ssMode=key;content();flash('')}};
+ for(const key of ['history','settings','audit'])$f('ss-'+key).onclick=()=>{if(canLeave()){ssMode=key;content();flash('')}};
+ if(ssMode==='audit'){bindAudit();return}
  if(ssMode==='settings'){if(!model.ssError)bindSettings();return}
  const a=$f('ss-from'),b=$f('ss-to'),start=a.value,end=b.value;
  $f('ss-apply').onclick=()=>{
